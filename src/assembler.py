@@ -28,6 +28,8 @@ COMMANDS = {
     },
 }
 
+NAMES_BY_CODE = {spec["code"]: name for name, spec in COMMANDS.items()}
+
 
 class AssemblerError(Exception):
     """Ошибка в тексте программы на языке ассемблера."""
@@ -81,3 +83,22 @@ def parse_program(path):
 def format_command(command):
     """Записать команду в виде «A=4, B=506, C=21»."""
     return ", ".join(f"{field}={value}" for field, value in command.items())
+
+
+def encode(command):
+    """Перевести команду в байты машинного кода (little-endian)."""
+    spec = COMMANDS[NAMES_BY_CODE[command["A"]]]
+    value = 0
+    for field, start, width in spec["fields"]:
+        value |= command[field] << start
+    return value.to_bytes(spec["size"], "little")
+
+
+def assemble(program):
+    """Перевести всю программу в машинный код."""
+    return b"".join(encode(command) for command in program)
+
+
+def format_bytes(data):
+    """Записать байты в виде «0xA4, 0x1F, ...»."""
+    return ", ".join(f"0x{byte:02X}" for byte in data)

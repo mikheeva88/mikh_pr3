@@ -3,7 +3,8 @@
 import argparse
 import sys
 
-from assembler import AssemblerError, format_command, parse_program
+from assembler import (AssemblerError, assemble, encode, format_bytes,
+                       parse_program)
 
 
 def build_arguments():
@@ -20,12 +21,15 @@ def build_arguments():
 
 
 def run_assembler(args):
-    """Перевести программу в промежуточное представление."""
+    """Ассемблировать программу и записать двоичный файл."""
     program = parse_program(args.source)
-    print(f"Разобрано команд: {len(program)}")
+    code = assemble(program)
+    with open(args.binary, "wb") as file:
+        file.write(code)
+    print(f"Ассемблировано команд: {len(program)}")
     if args.test:
         for command in program:
-            print(format_command(command))
+            print(format_bytes(encode(command)))
 
 
 def main():

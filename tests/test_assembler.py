@@ -7,7 +7,8 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from assembler import AssemblerError, format_command, parse_program
+from assembler import (AssemblerError, assemble, encode,
+                       format_bytes, format_command, parse_program)
 
 SPEC_FILE = os.path.join(os.path.dirname(__file__), "..", "examples",
                          "spec_test.csv")
@@ -68,6 +69,32 @@ class TestIntermediate(unittest.TestCase):
         """Отрицательное значение — ошибка."""
         with self.assertRaises(AssemblerError):
             parse_text("load_const,-1,2\n")
+
+
+class TestMachineCode(unittest.TestCase):
+    """Перевод в машинный код (этап 2)."""
+
+    def test_spec_bytes(self):
+        """Байты совпадают с тестами из спецификации."""
+        expected = [
+            "0xA4, 0x1F, 0x15, 0x00, 0x00, 0x00",
+            "0xC8, 0xE9, 0x03, 0x00, 0x00, 0x66, 0x02, 0x00, 0x00",
+            "0x03, 0xE2, 0x00, 0x00, 0x00, 0x7A, 0x02, 0x00, 0x00",
+            "0x25, 0x11, 0x00, 0x00, 0xC8, 0x1E, 0x00, 0x00, 0xE8, "
+            "0x00, 0x00, 0x00, 0x2A",
+        ]
+        program = parse_program(SPEC_FILE)
+        self.assertEqual([format_bytes(encode(c)) for c in program],
+                         expected)
+
+    def test_sizes(self):
+        """Размеры команд: 6, 9, 9 и 13 байт."""
+        program = parse_program(SPEC_FILE)
+        self.assertEqual([len(encode(c)) for c in program], [6, 9, 9, 13])
+
+    def test_assemble_joins_commands(self):
+        """Программа — это команды подряд: 6 + 9 + 9 + 13 = 37 байт."""
+        self.assertEqual(len(assemble(parse_program(SPEC_FILE))), 37)
 
 
 if __name__ == "__main__":
