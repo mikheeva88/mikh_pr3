@@ -40,6 +40,7 @@ class Machine:
             "load_const": self.load_const,
             "read": self.read,
             "write": self.write,
+            "div": self.div,
         }
 
     def check(self, address):
@@ -70,6 +71,13 @@ class Machine:
         """Запись: память[память[C] + B] = память[D]."""
         address = self.load(command["C"]) + command["B"]
         self.store(address, self.load(command["D"]))
+
+    def div(self, command):
+        """Деление: память[D] = память[C] // память[память[B] + E]."""
+        divisor = self.load(self.load(command["B"]) + command["E"])
+        if not divisor:
+            raise MachineError("деление на ноль")
+        self.store(command["D"], self.load(command["C"]) // divisor)
 
     def run(self):
         """Основной цикл: прочитать команду, декодировать, выполнить."""

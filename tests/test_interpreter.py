@@ -70,11 +70,6 @@ class TestCommands(unittest.TestCase):
         with self.assertRaises(MachineError):
             run_commands([{"A": 4, "B": 1, "C": 5000}])
 
-    def test_div_not_supported(self):
-        """Деление на этапе 3 ещё не поддерживается."""
-        with self.assertRaises(MachineError):
-            run_commands([{"A": 5, "B": 0, "C": 0, "D": 1, "E": 0}])
-
     def test_unknown_opcode(self):
         """Неизвестный код операции — ошибка."""
         with self.assertRaises(MachineError):
@@ -90,6 +85,31 @@ class TestCommands(unittest.TestCase):
         os.remove(path)
         expected = [["address", "value"], ["2", "0"], ["3", "7"], ["4", "0"]]
         self.assertEqual(rows, expected)
+
+
+class TestDivision(unittest.TestCase):
+    """Команда деления (этап 4)."""
+
+    def test_div(self):
+        """память[D] = память[C] // память[память[B] + E]."""
+        machine = run_commands([
+            {"A": 4, "B": 100, "C": 10},
+            {"A": 4, "B": 7, "C": 20},
+            {"A": 4, "B": 15, "C": 11},
+            {"A": 5, "B": 11, "C": 10, "D": 12, "E": 5},
+        ])
+        self.assertEqual(machine.memory[12], 14)
+
+    def test_div_program(self):
+        """Программа examples/div.csv."""
+        machine = run_example("div.csv")
+        self.assertEqual(machine.memory[12], 14)
+        self.assertEqual(machine.memory[14], 585)
+
+    def test_division_by_zero(self):
+        """Деление на ноль — ошибка."""
+        with self.assertRaises(MachineError):
+            run_commands([{"A": 5, "B": 0, "C": 0, "D": 1, "E": 0}])
 
 
 if __name__ == "__main__":
